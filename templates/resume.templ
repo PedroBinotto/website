@@ -4,7 +4,6 @@ import "github.com/PedroBinotto/website/templates/components/widgets"
 import "github.com/PedroBinotto/website/templates/components"
 
 templ Resume() {
-	<!-- TODO: figure out vertical spacing -->
 	@components.Article() {
 		<h2 class="mb-4">RESUME / CURRICULUM </h2>
 		<hr/>
@@ -27,19 +26,19 @@ templ Resume() {
 				Class:  "hidden md:block",
 			})
 			<div>
-				<a href="tel:+55499999427588">
-					+55 (49) 9 99942-7588
+				<a href="tel:+5549999427588">
+					+55 (49) 9 9942-7588
 				</a>
 			</div>
 		</div>
-		<h5>EDUCATION</h5>
+		<h5 class="mt-10 mb-4">EDUCATION</h5>
 		@components.Section(components.SectionProps{
 			TitleRowLeft:     "UNIVERSIDADE FEREDAL DE SANTA CATARINA",
 			TitleRowRight:    "AUG. 2020 — CURRENT DAY",
 			SubTitleRowLeft:  "BACHELOR IN INFORMATION SYSTEMS",
 			SubTitleRowRight: "Florianópolis, SC",
 		})
-		<h5>EXPERIENCE</h5>
+		<h5 class="mt-10 mb-4">EXPERIENCE</h5>
 		@components.Section(components.SectionProps{
 			TitleRowLeft:     "SOFTWARE ENGINEER",
 			TitleRowRight:    "SEP. 2025 — CURRENT DAY",
@@ -84,22 +83,20 @@ templ Resume() {
 				</li>
 			</ul>
 		}
-		<hr/>
-		<h5>TECHNICAL SKILLS</h5>
+		<h5 class="mt-10 mb-4">TECHNICAL SKILLS</h5>
 		<ul>
 			<li>Backend development (Java, JS, Python, Go, etc...);</li>
 			<li>Standard fronted frameworks (React, Angular, Vue, Svelte);</li>
 			<li>Web3 & Ethereum ecosystem;</li>
 		</ul>
-		<hr/>
-		<h5>PERSONAL PROJECTS</h5>
+		<h5 class="mt-10 mb-4">PERSONAL PROJECTS</h5>
 		<ul>
 			<li>Currently experimenting with unorthodox/alternative web stacks (HTMX, GOTTH, etc...);</li>
 			<li>Music-related tech (and non-tech) projects;</li>
 			<li>Neovim plugin development;</li>
 			<li>Open source work;</li>
 		</ul>
-		<p class="text-center opacity-70 text-sm font-light">
+		<p class="mt-10 text-center opacity-70 text-sm font-light">
 			<a href="/static/assets/pedro_binotto-resume.pdf" download>
 				Download as PDF
 			</a>

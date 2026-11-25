@@ -1,19 +1,18 @@
 package main
 
 import (
-	"context"
 	"database/sql"
-	"encoding/json"
-	"fmt"
+	"errors"
+	"net/http"
+	"net/url"
 	"os"
 
-	"github.com/PedroBinotto/website/shared"
-	generated "github.com/PedroBinotto/website/sqlc-generated"
 	"github.com/PedroBinotto/website/templates"
+	"github.com/a-h/templ"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/gommon/log"
-	_ "github.com/lib/pq" // Change: PostgreSQL driver instead of sqlite3
+	_ "github.com/lib/pq"
 )
 
 func main() {
@@ -21,15 +20,38 @@ func main() {
 	if logFileErr != nil {
 		panic(logFileErr)
 	}
-	db, dbErr := sql.Open("postgres", fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-		getEnv("DB_USER"), getEnv("DB_PASSWORD"), getEnv("DB_HOST"), getEnv("DB_PORT"), getEnv("DB_NAME"),
-	))
-	if dbErr != nil {
-		panic("Unable to connect to application database.")
+
+	dsn := url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(getEnv("DB_USER", ""), getEnv("DB_PASSWORD", "")),
+		Host:     getEnv("DB_HOST", "localhost") + ":" + getEnv("DB_PORT", "5432"),
+		Path:     getEnv("DB_NAME", ""),
+		RawQuery: "sslmode=disable",
+	}
+	db, err := sql.Open("postgres", dsn.String())
+	if err != nil {
+		panic("Unable to configure application database: " + err.Error())
+	}
+	// sql.Open only validates its arguments; Ping actually opens a connection.
+	if err := db.Ping(); err != nil {
+		panic("Unable to connect to application database: " + err.Error())
 	}
 
+	app := &App{db: db, siteURL: getEnv("SITE_URL", "https://pedrobinotto.xyz")}
+
 	e := echo.New()
+	e.HTTPErrorHandler = func(err error, c echo.Context) {
+		var he *echo.HTTPError
+		if errors.As(err, &he) && he.Code == http.StatusNotFound && !c.Response().Committed {
+			c.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
+			c.Response().WriteHeader(http.StatusNotFound)
+			if renderErr := templates.Layout(templates.NotFound()).Render(c.Request().Context(), c.Response().Writer); renderErr != nil {
+				c.Logger().Error(renderErr)
+			}
+			return
+		}
+		e.DefaultHTTPErrorHandler(err, c)
+	}
 	e.Logger.SetOutput(logFile)
 	e.Logger.SetLevel(log.INFO)
 	e.Use(middleware.Recover())
@@ -41,64 +63,36 @@ func main() {
 	e.Static("/css", "css")
 	e.Static("/", "public")
 
-	e.GET("/", func(c echo.Context) error {
-		index := templates.Layout(templates.Index())
-		return index.Render(context.Background(), c.Response().Writer)
-	})
+	e.GET("/", staticPage(templates.Index()))
+	e.GET("/hello", staticPage(templates.Hello()))
+	e.GET("/resume", staticPage(templates.Resume()))
+	e.GET("/playground", staticPage(templates.Playground()))
 
-	e.GET("/hello", func(c echo.Context) error {
-		component := templates.Layout(templates.Hello())
-		return component.Render(context.Background(), c.Response().Writer)
-	})
-
-	e.GET("/resume", func(c echo.Context) error {
-		component := templates.Layout(templates.Resume())
-		return component.Render(context.Background(), c.Response().Writer)
-	})
-
-	e.GET("/playground", func(c echo.Context) error {
-		component := templates.Layout(templates.Playground())
-		return component.Render(context.Background(), c.Response().Writer)
-	})
-
-	e.GET("/blogs", func(c echo.Context) error {
-		/* TODO: make this route a paged list
-		 * Also: find out a way to include images in posts; develop post view */
-		queries := generated.New(db)
-		rows, err := queries.GetBlogs(c.Request().Context()) // Use request context instead
-		if err != nil {
-			return err
-		}
-
-		result := make([]shared.BlogPayload, 0, len(rows))
-		for _, r := range rows {
-			transformed := shared.BlogPayload{
-				ID:        r.ID,
-				Title:     r.Title,
-				Synopsis:  r.Synopsis,
-				Url:       r.Url,
-				Body:      r.Body,
-				CreatedAt: r.CreatedAt,
-			}
-
-			if tagBytes, ok := r.Tags.([]byte); ok && len(tagBytes) > 0 {
-				if err := json.Unmarshal(tagBytes, &transformed.Tags); err != nil {
-					log.Printf("failed to unmarshal tags for blog %d: %v", r.ID, err)
-				}
-			}
-
-			result = append(result, transformed)
-		}
-
-		component := templates.Layout(templates.Blogs(result))
-		return component.Render(c.Request().Context(), c.Response().Writer)
-	})
+	e.GET("/blogs", app.handleBlogs)
+	e.GET("/blog/:slug", app.handleBlog)
+	e.GET("/tags/:slug", app.handleTag)
+	e.GET("/sitemap.xml", app.handleSitemap)
 
 	e.Logger.Info("Server starting...")
-	e.Logger.Fatal((e.Start(":8080")))
+	e.Logger.Fatal(e.Start(":8080"))
 }
 
-// Helper function to get environment variable with default value
-func getEnv(key string) string {
-	return os.Getenv(key)
+// getEnv returns the value of the environment variable key, or fallback when it is unset or empty.
+func getEnv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+// render writes a templ component as an HTML response.
+func render(c echo.Context, component templ.Component) error {
+	c.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
+	return component.Render(c.Request().Context(), c.Response().Writer)
+}
+
+func staticPage(content templ.Component) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		return render(c, templates.Layout(content))
+	}
 }

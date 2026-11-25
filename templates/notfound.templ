@@ -1,0 +1,12 @@
+package templates
+
+import "github.com/PedroBinotto/website/templates/components"
+
+templ NotFound() {
+	@components.Article() {
+		<header>
+			<h1>404</h1>
+			<p>Nothing to see here. <a href="/">Go home</a> or <a href="/blogs">read the blogs</a>.</p>
+		</header>
+	}
+}

@@ -1,9 +1,8 @@
 #!make
-include .env
+-include .env
 
 PROFILE ?= dev
 PACKAGES = $(shell go list ./...)
-SCHEMA=db/query/schema.sql
 NAME := $(shell basename $(PWD))
 
 DOCKERHUB_LOGIN := pedrobinotto
@@ -59,7 +58,8 @@ build: test
 ## clean: clean up generated and compiled files
 .PHONY: clean
 clean:
-	rm -rf app css/output.css db/app.db db/query/schema.sql sqlc-generated templates/**/*.go tmp
+	rm -rf app css/output.css sqlc-generated tmp
+	find templates -name '*_templ.go' -delete
 
 ## docker-publish: build project into a docker container image
 .PHONY: docker-publish

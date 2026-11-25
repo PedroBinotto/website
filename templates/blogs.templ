@@ -4,17 +4,48 @@ import "github.com/PedroBinotto/website/templates/components"
 
 import "github.com/PedroBinotto/website/shared"
 
-templ Blogs(blogs []shared.BlogPayload) {
+templ Blogs(list shared.BlogList) {
 	@components.Article() {
 		<header>
 			<h1>Pedro's ramblings</h1>
 			<p>Someday we might have a newsletter.</p>
 		</header>
 		<div>
-			// TODO: fetch blogs incrementally with HTMX
-			for _, blog := range blogs {
-				@components.BlogCard(blog)
-			}
+			@BlogList(list)
+		</div>
+	}
+}
+
+templ TagBlogs(tag shared.Tag, list shared.BlogList) {
+	@components.Article() {
+		<header>
+			<h1>{ tag.DisplayName }</h1>
+			<p>Posts tagged <span class="lowercase font-mono">{ tag.DisplayName }</span>. <a href="/blogs">See all posts</a>.</p>
+		</header>
+		<div>
+			@BlogList(list)
+		</div>
+	}
+}
+
+// BlogList renders one page of cards followed by a sentinel that, once scrolled into
+// view, makes HTMX fetch the next page and swap it in place of the sentinel. Without
+// JavaScript the sentinel is a plain link to the next page.
+templ BlogList(list shared.BlogList) {
+	for _, blog := range list.Blogs {
+		@components.BlogCard(blog)
+	}
+	if len(list.Blogs) == 0 {
+		<p class="italic">Nothing here yet.</p>
+	}
+	if list.NextURL != "" {
+		<div
+			class="py-4 text-center"
+			hx-get={ list.NextURL }
+			hx-trigger="revealed"
+			hx-swap="outerHTML"
+		>
+			<a href={ templ.SafeURL(list.NextURL) }>load more</a>
 		</div>
 	}
 }

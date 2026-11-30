@@ -1,0 +1,24 @@
+package templates
+
+import "github.com/PedroBinotto/website/templates/components"
+
+import "github.com/PedroBinotto/website/shared"
+
+// BlogPost renders a single post. bodyHTML must already be sanitized Markdown output.
+templ BlogPost(blog shared.BlogPayload, bodyHTML string) {
+	@components.Article() {
+		<header>
+			<p class="my-0"><a href="/blogs">← all posts</a></p>
+			<h1>{ blog.Title }</h1>
+			<p class="italic">{ blog.Synopsis }</p>
+			<div class="flex flex-row flex-wrap justify-between gap-2">
+				@components.TagLinks(blog.Tags)
+				<p class="italic my-0">{ blog.CreatedAt.Format("02/01/2006") }</p>
+			</div>
+		</header>
+		<hr/>
+		<div>
+			@templ.Raw(bodyHTML)
+		</div>
+	}
+}

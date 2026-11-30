@@ -7,6 +7,7 @@ require (
 	github.com/labstack/echo/v4 v4.11.2
 	github.com/labstack/gommon v0.4.0
 	github.com/lib/pq v1.10.9
+	github.com/yuin/goldmark v1.8.7
 )
 
 require (

@@ -28,6 +28,8 @@ templ Section(props SectionProps) {
 				</h6>
 			</div>
 		</div>
-		{ children... }
+		<div class="[&>ul:last-child]:mb-0">
+			{ children... }
+		</div>
 	</div>
 }

@@ -1,4 +1,9 @@
-*/**/.env
-*/**/app
-*/**/app.db
-*/**/server.log.jsonl
+.git
+.env
+**/.env
+app
+tmp
+server.log.jsonl
+css/output.css
+sqlc-generated
+**/*_templ.go
